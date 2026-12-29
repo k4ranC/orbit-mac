@@ -1,0 +1,9 @@
+{
+  "name": "orbit-installer",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

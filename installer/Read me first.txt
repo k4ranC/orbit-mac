@@ -1,0 +1,95 @@
+ORBIT: SETTING IT UP
+
+Orbit turns your Mac's desktop into a workspace with Claude built in. This copy is empty: no accounts, keys or data.
+You add your own, and they stay on your Mac.
+
+
+WHAT YOU NEED
+
+- A Mac with macOS 13 or later, Apple Silicon or Intel.
+- A paid Claude plan (Pro or Max), for everything Claude does.
+- Claude Code, a free program from Anthropic. Orbit's welcome installs it for you.
+You do not need Node or any other developer tools to start.
+
+
+1. INSTALL
+
+Open the .dmg and drag Orbit onto Applications. Open it from Applications, not from the .dmg.
+
+The first time, macOS says it can't check Orbit for malware, because Orbit is not registered with Apple:
+  a. Press Done (not Move to Bin).
+  b. Open System Settings > Privacy & Security and scroll down to Security.
+  c. Next to the message about Orbit, press Open Anyway, then confirm with your password.
+You only do this once. Only do it if you got this file directly from someone you trust.
+
+If it says Orbit is damaged, the download was marked by macOS. Open Terminal and run:
+  xattr -dr com.apple.quarantine /Applications/Orbit.app
+
+
+2. THE WELCOME
+
+Orbit asks for your name and, if you like, your city for the weather. Then:
+
+Claude: press "Set up in Terminal". It installs Claude Code if it is missing and opens it. Sign in with your Claude
+account in the browser, then quit and reopen Orbit.
+  To do it yourself, run this in Terminal, then run: claude
+  curl -fsSL https://claude.ai/install.sh | bash
+
+Voice (Lyra and Atlas): press "Get a key", make a free Gemini API key at aistudio.google.com/apikey, paste it, Save.
+What you say in a voice conversation goes to Google.
+
+To see the welcome again, open the command bar and type "Set up Orbit".
+
+
+3. MACOS PERMISSIONS
+
+macOS asks when a feature first needs one. You can say no; only that feature stops working.
+  Microphone          talking to Lyra, Atlas and Comet
+  Camera              hand controls and Lens
+  Screen Recording    letting Claude see your screen
+  Accessibility       letting Claude click and type, and Comet
+  Automation          Calendar, Reminders, Mail and other apps
+  Speech Recognition  talking to Comet
+Change them in System Settings > Privacy & Security, then quit and reopen Orbit.
+
+
+4. OPTIONAL ACCOUNTS (Settings > Accounts)
+
+Gmail and Google Calendar. Google needs you to make your own sign-in "client". It is free and takes about ten minutes:
+  a. Go to console.cloud.google.com and make a project.
+  b. APIs & Services > Library: enable Gmail API and Google Calendar API.
+  c. OAuth consent screen: choose External, and add your own address as a test user.
+  d. Credentials > Create credentials > OAuth client ID > Desktop app. Copy the client ID and secret.
+  e. In Orbit, paste both, press Save, then Sign in with Google.
+  Google may warn that the app isn't verified. It is your own, so you can continue. While the project is in "Testing",
+  Google ends the sign-in after 7 days; sign in again, or set the project to "In production".
+
+iCloud Calendar. At account.apple.com > Sign-In and Security > App-Specific Passwords, make one called Orbit. Put it
+and your Apple ID in Orbit. Don't use your normal Apple password.
+
+Other mail. Add the account to Apple Mail; Orbit reads it from there.
+
+Notifications on your phone. Install the ntfy app, subscribe to a long, random topic name, and put the same name in
+Orbit. Anyone who knows the name can read them, so keep it private.
+
+
+5. OPTIONAL EXTRAS
+
+- Comet, the on-device AI and wardrobe photo clean-up need Apple's Command Line Tools. In Terminal: xcode-select --install
+- The on-device AI also needs Apple Intelligence turned on.
+- Codex: Orbit offers to install it. It needs an OpenAI account.
+- Orbit on your iPhone needs Tailscale on both devices, signed in to the same account. Then Settings > Phone.
+
+
+GOOD TO KNOW
+
+- Orbit updates itself. It looks for a new version every half hour, downloads what changed, and restarts into it once
+  you have been away from the Mac for five minutes and nothing is running (Settings > General > Restart after updates).
+  The Orbit menu in the menu bar has Check for updates and Restart to update. If a new version doesn't start, Orbit goes
+  back to the last one that worked. Your data and permissions stay.
+- Now and then a version needs a new installer. The menu says so: download it, replace Orbit in Applications, and press
+  Open Anyway again. Your data stays; macOS asks for the permissions once more.
+- Orbit's code comes from the person who gave it to you, and updates run without asking, so only use it if you trust them.
+- Your data is in ~/Library/Application Support/OrbitDesktop. Keys are in Keychain Access, under "OrbitDesktop".
+- Claude can act on your Mac, so read a card before you press Allow.
+- To remove Orbit: quit it, then delete it from Applications, that folder, and those keychain items.

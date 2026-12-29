@@ -1,0 +1,66 @@
+/* The scene (nav.js): a drawing made of characters, with real buttons laid over it. */
+#wallpaper { position: fixed; inset: 0; background: #020308; }
+#scene { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+#scene canvas { width: 100%; height: 100%; display: block; }
+#sceneNodes { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+#sceneNodes > button { position: absolute; left: 0; top: 0; margin: 0; padding: 0; pointer-events: auto; outline: none; }
+body.booting #sceneNodes { opacity: 0; }
+body.booted #sceneNodes { opacity: 1; transition: opacity .8s .3s; }
+/* panels put aside to see the scene */
+#desktop { transition: opacity var(--t-med) ease, scale var(--t-slow) var(--ease-out), visibility 0s; }
+body.desk-peek #desktop .win { opacity: 0; scale: .94; visibility: hidden; pointer-events: none; transition: opacity var(--t-med) ease, scale var(--t-med) var(--ease-out), visibility 0s var(--t-med); }
+
+/* a node: an invisible disc over its drawing (--r), and its name underneath */
+.scene-node { width: calc(var(--r, 20px) * 2); height: calc(var(--r, 20px) * 2); translate: 0 0; transform: translate(-50%, -50%); border-radius: 50%; color: var(--text); will-change: translate, opacity; }
+.scene-node > span { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 550; letter-spacing: .01em; text-shadow: 0 0 8px #020308, 0 0 3px #020308, 0 1px 14px #020308; transition: color var(--t-fast), text-shadow var(--t-fast), letter-spacing var(--t-med) var(--ease-out); }
+.scene-node:hover > span, .scene-node:focus-visible > span { color: #fff; letter-spacing: .05em; text-shadow: 0 0 8px #020308, 0 0 3px #020308, 0 0 18px var(--c); }
+.scene-node:focus-visible::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--c); opacity: .8; }
+.scene-node:active { scale: .95; }
+.scene-node.live > span::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 7px 2px 0; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.scene-node.area > span { text-align: center; font-size: 14px; }
+.scene-node.area small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; letter-spacing: 0; color: rgba(233, 241, 255, .62); }
+.scene-node.area small:empty { display: none; }
+.scene-node.area.busy-back small { /* over leaves or folds */ width: max-content; max-width: 168px; white-space: normal; line-height: 1.4; margin: 4px auto 0; padding: 2px 9px; border-radius: 9px; background: rgba(3, 4, 10, .66); color: rgba(233, 241, 255, .85); }
+.scene-node.area:hover small, .scene-node.area:focus-visible small { color: rgba(233, 241, 255, .92); }
+.scene-node.area.inside > span { top: 50%; translate: 0 -50%; font-size: 14px; }
+.scene-node.area b { font-weight: 600; letter-spacing: .02em; }
+.scene-node.area kbd { margin-left: 7px; padding: 1px 6px; border-radius: 8px; font: 600 11px var(--mono); color: var(--c); background: rgba(3, 4, 10, .72); }
+.scene-node > i { position: absolute; inset: 0; display: grid; place-items: center; }
+.scene-node > i svg { width: 42%; height: 42%; max-width: 26px; color: #fff; opacity: 0; transition: opacity var(--t-fast); filter: drop-shadow(0 0 5px #020308) drop-shadow(0 0 3px #020308); }
+.scene-node:hover > i svg, .scene-node:focus-visible > i svg { opacity: 1; }
+.scene-node.mac > i img { width: 88%; height: 88%; max-width: 60px; object-fit: contain; transition: transform var(--t-med) var(--spring); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .6)); }
+.scene-node.mac:hover > i img { transform: scale(1.14); }
+.scene-node.fav > span { font-size: 11.5px; color: rgba(233, 241, 255, .82); }
+/* what an AI is doing: who, and how it is going; the job itself when you point at it */
+.scene-node.work > span { top: auto; bottom: calc(100% + 16px); font-weight: 600; }
+.scene-node.work > em { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; font: 500 10.5px var(--font); color: var(--c); text-shadow: 0 0 8px #020308, 0 0 3px #020308; }
+.scene-node.work > small { position: absolute; left: 50%; bottom: calc(100% + 36px); width: 220px; transform: translate(-50%, 6px); padding: 9px 12px; border-radius: 12px; background: rgba(6, 8, 15, .92); border: 1px solid var(--edge); font-size: 11.5px; line-height: 1.45; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity var(--t-fast), transform var(--t-med) var(--ease-out); }
+.scene-node.work:hover > small:not(:empty), .scene-node.work:focus-visible > small:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+
+.scene-head { width: calc(var(--r, 100px) * 2.1); height: calc(var(--r, 100px) * 2.1); transform: translate(-50%, -50%); border-radius: 50%; }
+.scene-head[hidden] { display: none; }
+.scene-head > span { position: absolute; left: 50%; top: 122%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; color: rgba(233, 241, 255, .75); text-shadow: 0 0 8px #020308, 0 0 4px #020308; }
+.scene-head:focus-visible::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(var(--accent-rgb), .6); }
+
+.crumbs { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; pointer-events: auto; font-size: 13px; }
+.crumbs:empty { display: none; }
+.crumbs > * { height: 30px; padding: 0 10px; border-radius: 15px; display: inline-flex; align-items: center; font-weight: 550; animation: crumb calc(var(--speed) * 380ms) var(--ease-out) both; }
+.crumbs button { color: var(--muted); }
+.crumbs button:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.crumbs > * + *::before { content: '/'; margin: 0 14px 0 -8px; color: var(--faint); font-weight: 400; }
+@keyframes crumb { from { opacity: 0; transform: translateY(-8px); } }
+
+/* the head, small, in the command bar */
+.cmd-orb canvas { width: 50px; height: 50px; position: absolute; left: -8px; top: -8px; pointer-events: none; }
+
+.fly { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.cchat-hero canvas { width: 100%; height: 100%; display: block; }
+
+/* choosing a scene, in Settings */
+.scene-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex: 1; }
+.scene-pick button { padding: 14px 10px 11px; border-radius: 14px; border: 1px solid var(--edge); background: #04060d; text-align: center; transition: border-color var(--t-fast), transform var(--t-med) var(--spring), box-shadow var(--t-med); }
+.scene-pick button:hover { transform: translateY(-2px); border-color: var(--edge-hi); }
+.scene-pick button[aria-pressed="true"] { border-color: rgba(var(--accent-rgb), .7); box-shadow: 0 0 24px -8px rgba(var(--accent-rgb), .8); }
+.scene-pick pre { margin: 0 0 8px; display: inline-block; text-align: left; font: 700 10px/1.25 var(--mono); color: var(--accent); }
+.scene-pick b { display: block; font-size: 12px; font-weight: 600; }
+.scene-pick small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); }

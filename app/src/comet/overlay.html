@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Orbit Comet</title>
+<link rel="stylesheet" href="comet.css">
+</head>
+<body class="overlay">
+<!-- the glow round a screen while it is being looked at, and the note that stays up during a walkthrough -->
+<div id="looking"></div>
+<div id="watching"><i></i><span></span></div>
+<svg id="marks"></svg>
+<div id="labels"></div>
+<div id="trail"></div>
+<div id="comet">
+  <div class="ring"></div><div class="orbiter"><i></i></div>
+  <div class="tail"></div><div class="head"></div>
+</div>
+<div id="words"><div class="bubble"><small></small><div class="text"><p></p></div></div></div>
+<script type="module" src="overlay.js"></script>
+</body>
+</html>

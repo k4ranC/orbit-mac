@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Dive</title>
+<link rel="stylesheet" href="pill.css">
+</head>
+<body>
+<div id="pill" class="hidden">
+  <div class="orb" aria-hidden="true"><i></i><b></b></div>
+  <div class="main">
+    <div class="top"><span id="state">Dive</span><span id="step"></span></div>
+    <div id="text" aria-live="polite"></div>
+    <form id="form" hidden><input id="input" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="Tell Claude what to do on your Mac" aria-label="What should Claude do?"></form>
+  </div>
+  <div class="side">
+    <button id="speed" type="button" title="Fast, Balanced or Careful">Balanced</button>
+    <button id="mode" type="button" title="Type instead (⌃⌥⇧D)">⌨</button>
+    <button id="stop" type="button" title="Stop (Esc twice)">Stop</button>
+  </div>
+</div>
+<script type="module" src="pill.js"></script>
+</body>
+</html>

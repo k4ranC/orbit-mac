@@ -1,0 +1,14 @@
+/* What a hand just did over another app. Only transform and opacity move. */
+:root { --accent: #6fe7ff; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; font: 600 14px/1.3 -apple-system, "SF Pro Text", system-ui, sans-serif; color: #e9f1ff; -webkit-font-smoothing: antialiased; user-select: none; }
+body { display: grid; place-items: center; }
+#pill { display: flex; align-items: center; gap: 11px; max-width: 344px; padding: 11px 18px 11px 14px; border-radius: 26px; background: rgba(9, 13, 25, .94);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: 0 8px 22px rgba(0, 0, 0, .4); opacity: 0; transform: translateY(8px) scale(.97); transition: opacity .16s, transform .24s cubic-bezier(.2, 1.3, .4, 1); }
+#pill.on { opacity: 1; transform: none; }
+#pill.soft { font-weight: 500; font-size: 13px; }
+#pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+svg.tick { animation: tick .26s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes tick { from { transform: scale(.7) translateX(var(--from, 0)); } }
+@media (prefers-reduced-motion: reduce) { *, svg.tick { animation: none; transition: none; } }

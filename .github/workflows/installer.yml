@@ -1,0 +1,33 @@
+# Makes Orbit.dmg and puts it under Releases. Only needed when what is around Orbit's own code changes (Electron, the
+# icon, how it starts): installed copies fetch everything else by themselves.
+name: Installer
+on:
+  push:
+    branches: [main]
+    paths: ['installer/**', '.github/workflows/installer.yml']
+  workflow_dispatch:
+concurrency:
+  group: installer
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: installer
+      - run: node installer/pack.mjs app out
+      - name: Put it under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build=$(node -p "require('./app/release.json').build")
+          cp "installer/Read me first.txt" "out/Read me first.txt"
+          gh release create "installer-$build" out/Orbit.dmg "out/Read me first.txt" --target "$GITHUB_SHA" --latest \
+            --title "Orbit" --notes "Download Orbit.dmg and follow Read me first. After that, Orbit updates itself."

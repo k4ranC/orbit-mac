@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data: https:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file: 'wasm-unsafe-eval'; worker-src 'self' file:; connect-src 'self' file: ws: wss: http: https:; frame-src https://claude.ai; font-src 'self' file: data:">
+  <title>Orbit</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="scene/scene.css">
+</head>
+<body class="booting">
+  <div id="wallpaper"></div>
+
+  <header id="topbar" class="glass">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">Orbit</span></div>
+    <div class="clock"><span id="clockTime">--:--</span><span id="clockDate"></span></div>
+    <div class="top-right">
+      <button class="chip" id="screenChip" hidden><span data-icon="screens"></span><span class="chip-label">Main</span></button>
+      <button class="chip freeze-chip" id="freezeChip" aria-pressed="false"><span data-icon="freeze"></span><span class="chip-label"></span></button>
+      <button class="chip hands-chip" id="handsChip"><span data-icon="hand"></span><i class="hands-lens"></i><span class="chip-label"></span></button>
+      <button class="icon-btn" data-open="settings" title="Settings" data-icon="settings"></button>
+    </div>
+  </header>
+
+  <main id="desktop"></main>
+
+  <div id="commandBar" class="glass">
+    <button class="cmd-orb" id="cmdOrb" type="button" title="See the scene, or bring your panels back (⌘⇧D)" aria-label="See the scene, or bring your panels back"></button>
+    <input id="cmdInput" placeholder="Search, or ask Claude" autocomplete="off" spellcheck="false">
+    <div class="cmd-sweep"></div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="boot"><svg viewBox="0 0 200 200"><circle class="boot-ring r1" cx="100" cy="100" r="80"/><circle class="boot-ring r2" cx="100" cy="100" r="62"/><circle class="boot-ring r3" cx="100" cy="100" r="44"/></svg><div class="boot-word">ORBIT</div></div>
+
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

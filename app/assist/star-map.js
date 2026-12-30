@@ -69,13 +69,24 @@ function project(s, now, { off = [], comebacks = true } = {}) {
 const need = () => { const s = R.load(); if (!s?.topics?.length) throw new Error('There is no revision plan yet'); return s; };
 const wholeDay = (d) => T.day(T.parse(d));
 
+// what was done on a day, a line a topic: finished, part of it, how a comeback went, or also (not a topic of the plan)
+function doneOn(s, d) {
+  const by = new Map();
+  for (const e of s.log.filter((x) => x.day === d)) { const k = e.id || e.title; if (by.get(k)?.how !== 'done') by.set(k, { title: e.title, how: !e.id ? 'also' : e.partly ? 'part done' : 'done' }); }
+  for (const t of s.topics) for (const r of t.recalls || []) if (R.studyDay(new Date(r.at)) === d) by.set(`${t.id} again`, { title: t.title, how: `comeback, ${r.how}` });
+  return [...by.values()];
+}
+const BACK = 14; // days gone by that can still be looked at
 // everything the panel draws
 function view({ days_off = [], comebacks = true } = {}, now = new Date()) {
   const kept = need(), off = [].concat(days_off).map(wholeDay), { s, today, days, exams } = project(kept, now, { off, comebacks });
   const name = (id) => s.topics.find((t) => t.id === id)?.title || id;
+  const doneToday = doneOn(kept, today), past = [];
+  for (let n = BACK; n; n--) { const d = nextDay(today, -n), done = doneOn(kept, d); if (done.length) past.push({ day: d, done }); }
   return {
+    past, // the days before today with something done, oldest first
     today, block_minutes: s.block_minutes, now: now.getTime(),
-    days: days.map((d, i) => ({ day: d, off: off.includes(d), free: !off.includes(d) && !!kept.days[d]?.fixed && !(s.plan[d] || []).length, can_restore: !!kept.days[d]?.was, exam: exams.filter((x) => x.end === i).map((x) => x.exam.title), plan: (s.plan[d] || []).map((p) => ({ id: p.id, blocks: p.blocks })) })),
+    days: days.map((d, i) => ({ day: d, off: off.includes(d), free: !off.includes(d) && !!kept.days[d]?.fixed && !(s.plan[d] || []).length && !(d === today && doneToday.length), done: d === today ? doneToday : [], can_restore: !!kept.days[d]?.was, exam: exams.filter((x) => x.end === i).map((x) => x.exam.title), plan: (s.plan[d] || []).map((p) => ({ id: p.id, title: name(p.id), blocks: p.blocks })) })),
     exams: exams.map((x) => ({
       module: x.exam.module, short: s.short?.[x.exam.module] || x.exam.module, title: x.exam.title, day: x.end, ready: x.ready,
       topics: x.topics.map(({ t, track, back }) => ({ id: t.id, title: t.title, blocks: t.blocks, left: t.left, priority: t.priority, know: t.know || '', shaky: t.shaky || '', do: t.practise || '', exercises: (t.exercises || []).map((x) => ({ name: x.name, what: x.what || '', done: R.tried(kept, x) })), track, back })),

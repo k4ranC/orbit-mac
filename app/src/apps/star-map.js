@@ -29,8 +29,10 @@ export function StarMapApp(body, { win, toast }) {
   const $ = (s) => body.querySelector(s), sky = $('.smap-sky'), root = $('.smap-sky svg'), id = `smap${++seq}`;
   let M = null, base = null, off = [], day = 0, focus = '', sel = '', systems = [], timer = 0, asked = 0, gone = false, shown = '';
   const topicOf = (tid) => { for (const e of M.exams) { const t = e.topics.find((x) => x.id === tid); if (t) return { e, t }; } return null; };
-  const at = (e, t) => t.track[Math.min(day, e.day)] || 0;
-  const today = (e, t) => t.back.includes(day) || M.days[day].plan.some((p) => p.id === t.id);
+  // days gone by come before today (day 0) as -1, -2…: what was done is shown, and the stars stay as they are today
+  const dayAt = (i) => (i < 0 ? { exam: [], plan: [], ...M.past.at(i) } : M.days[i]);
+  const at = (e, t) => t.track[Math.max(0, Math.min(day, e.day))] || 0;
+  const today = (e, t) => t.back.includes(day) || dayAt(day).plan.some((p) => p.id === t.id);
   const say = (t) => { $('.smap-msg').textContent = t; };
 
   async function load({ quiet = false } = {}) {
@@ -47,10 +49,11 @@ export function StarMapApp(body, { win, toast }) {
     const json = JSON.stringify({ ...next, now: 0 });
     if (quiet && json === shown) return;
     shown = json;
-    const kept = M?.days[day]?.day;
-    M = next;
+    const kept = M && dayAt(day)?.day;
+    M = { past: [], ...next };
     if (!off.length) base = next;
-    day = Math.max(0, M.days.findIndex((d) => d.day === kept));
+    const gone_by = M.past.findIndex((d) => d.day === kept);
+    day = gone_by >= 0 ? gone_by - M.past.length : Math.max(0, M.days.findIndex((d) => d.day === kept));
     if (!M.exams.some((e) => e.module === focus)) focus = M.exams[0].module;
     const e = M.exams.find((x) => x.module === focus);
     if (!e.topics.some((t) => t.id === sel)) sel = (e.topics.find((t) => today(e, t)) || e.topics[0])?.id || '';
@@ -89,9 +92,9 @@ export function StarMapApp(body, { win, toast }) {
       g.addEventListener('click', () => { if (focus !== e.module) { focus = e.module; sel = (e.topics.find((t) => today(e, t)) || e.topics[0])?.id || ''; draw(); } });
       systems.push(sys);
     });
-    $('.smap-days').replaceChildren(...M.days.map((d, i) => {
+    $('.smap-days').replaceChildren(...[...M.past.map((d, i) => [d, i - M.past.length]), ...M.days.map((d, i) => [d, i])].map(([d, i]) => {
       const b = el('button', '', String(+d.day.slice(8))); b.append(el('small', '', nice(d.day, { weekday: 'narrow' })));
-      b.title = [nice(d.day), ...d.exam, d.off ? 'Trying it off' : d.free ? 'Free day' : ''].filter(Boolean).join(' · '); b.setAttribute('aria-label', b.title);
+      b.title = [nice(d.day), ...(d.exam || []), d.done?.length ? 'Worked' : '', d.off ? 'Trying it off' : d.free ? 'Free day' : ''].filter(Boolean).join(' · '); b.setAttribute('aria-label', b.title);
       b.onclick = () => { stop(); day = i; draw(); };
       return b;
     }));
@@ -122,19 +125,19 @@ export function StarMapApp(body, { win, toast }) {
       }
       path.setAttribute('d', line.length ? `M${line.join('L')}` : '');
     }
-    const e = M.exams.find((x) => x.module === focus), d = M.days[day], left = e.day - day;
+    const e = M.exams.find((x) => x.module === focus), d = dayAt(day), left = e.day - Math.max(0, day);
     $('.smap-exam').textContent = `${e.title}, on exam day`;
     $('.smap-pct').textContent = `${e.ready}%`;
     $('.smap-togo').textContent = `estimated recall across every topic if you keep to the plan. ${left > 0 ? `${plural(left, 'day')} to go.` : left === 0 ? 'This is the day.' : 'That exam is over.'}`;
     drawTopic(e);
-    $('.smap-day b').textContent = d.off ? 'Trying it off' : d.free ? 'Free day' : 'This day';
-    const rows = [...d.exam.map((x) => [x, 'exam']),
-      ...d.plan.map((p) => [topicOf(p.id)?.t.title, `${p.blocks * M.block_minutes} min`]),
+    $('.smap-day b').textContent = d.off ? 'Trying it off' : d.free ? 'Free day' : day < 0 ? 'What you did' : 'This day';
+    const rows = [...d.exam.map((x) => [x, 'exam']), ...(d.done || []).map((x) => [x.title, x.how]),
+      ...d.plan.map((p) => [p.title || topicOf(p.id)?.t.title, `${p.blocks * M.block_minutes} min`]),
       ...M.exams.flatMap((x) => x.topics.filter((t) => t.back.includes(day)).map((t) => [t.title, '5 min comeback, out loud']))].filter(([t]) => t);
     $('.smap-day ul').replaceChildren(...(rows.length ? rows : [['', 'Nothing planned.']]).map(([t, m]) => { const li = el('li', '', t); li.append(el('small', '', m)); return li; }));
     $('.smap-row b').textContent = `${day ? '' : 'Today, '}${nice(d.day)}`;
-    [...$('.smap-days').children].forEach((b, i) => { const x = M.days[i]; b.className = `${x.off || x.free ? 'off' : ''}${x.exam.length ? ' exam' : ''}`; if (i === day) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current'); });
-    const strip = $('.smap-days'), cell = strip.children[day];
+    [...$('.smap-days').children].forEach((b, i) => { const n = i - M.past.length, x = dayAt(n); b.className = `${x.off || x.free ? 'off' : ''}${x.exam.length ? ' exam' : ''}${x.done?.length ? ' done' : ''}`; if (n === day) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current'); });
+    const strip = $('.smap-days'), cell = strip.children[day + M.past.length];
     strip.scrollLeft = cell.offsetLeft - strip.offsetLeft - strip.clientWidth / 2; // keep the day in sight on a narrow panel
     const o = $('.smap-off');
     o.textContent = d.off ? 'Stop trying it' : d.can_restore ? 'Put this day back' : 'Try this day off';
@@ -194,7 +197,7 @@ export function StarMapApp(body, { win, toast }) {
   $('.smap-play').onclick = () => {
     if (timer) return stop();
     if (!M) return;
-    if (day >= M.days.length - 1) day = 0;
+    if (day < 0 || day >= M.days.length - 1) day = 0;
     $('.smap-play').textContent = 'Pause';
     timer = setInterval(() => {
       if (!M || day >= M.days.length - 1) return stop();

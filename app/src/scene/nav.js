@@ -4,7 +4,7 @@
 //
 // This file moves things and names them. The names are real buttons laid over the drawing, so the keyboard, right-click
 // menus, hand controls and VoiceOver all work on them.
-import { settings, speed } from '../store.js';
+import { settings } from '../store.js';
 import { bridge } from '../bridge.js';
 import { claude, onClaude, busyChats, runningFor, LENS_CHAT } from '../claude.js';
 import { waitingAsks } from '../confirm.js';
@@ -113,44 +113,6 @@ export function colourOf(appId) {
   if (String(appId).startsWith('chat:')) { const it = items.find((x) => x.key === `agent:${appId.slice(5)}`); if (it) return it.color; }
   const id = String(appId).startsWith('chat:') || appId === 'codex' ? 'work' : AREAS.find((a) => a.panels.includes(api.apps?.[appId]?.tabOf || appId))?.id || 'system';
   return AREAS.find((a) => a.id === id).color;
-}
-// characters fly out of a panel's place in the scene and settle into its frame as it opens
-export function flyInto(from, rect, colour) {
-  if (still() || !layer) return;
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'), n = 150, chars = '01{}[]()<>+=*/;:#$&abcdefxyz';
-  cv.className = 'fly'; cv.width = innerWidth; cv.height = innerHeight;
-  document.body.appendChild(cv);
-  const around = 2 * (rect.width + rect.height), bits = Array.from({ length: n }, (_, i) => {
-    let d = ((i + Math.random()) / n) * around, x = rect.left, y = rect.top; // a point on the frame
-    if (d < rect.width) x += d; else if ((d -= rect.width) < rect.height) { x = rect.right; y += d; } else if ((d -= rect.height) < rect.width) { x = rect.right - d; y = rect.bottom; } else y = rect.bottom - (d - rect.width);
-    const a = Math.random() * 6.283, out = 40 + Math.random() * 150;
-    return { x, y, mx: from.x + Math.cos(a) * out, my: from.y + Math.sin(a) * out, ch: chars[i % chars.length], late: Math.random() * 0.3, s: 9 + Math.random() * 6 };
-  });
-  const start = performance.now(), dur = 780 * speed();
-  const step = (now) => {
-    const k = (now - start) / dur;
-    if (k >= 1) return cv.remove();
-    g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = colour; g.textAlign = 'center';
-    for (const b of bits) {
-      const u = Math.max(0, Math.min(1, (k - b.late * 0.6) / 0.7)), e = 1 - (1 - u) ** 3, q = 1 - e;
-      g.globalAlpha = Math.min(1, u * 6) * (1 - Math.max(0, u - 0.7) / 0.3); g.font = `600 ${b.s}px ui-monospace, Menlo, monospace`;
-      g.fillText(Math.random() < 0.06 ? chars[(Math.random() * chars.length) | 0] : b.ch, q * q * from.x + 2 * q * e * b.mx + e * e * b.x, q * q * from.y + 2 * q * e * b.my + e * e * b.y);
-    }
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-// a title that sorts itself out of loose characters
-export function decode(el) {
-  const text = el.textContent, start = performance.now(), dur = 420 * speed();
-  if (still() || !text) return;
-  const step = (now) => {
-    const k = (now - start) / dur;
-    if (k >= 1 || !el.isConnected) { el.textContent = text; return; }
-    el.textContent = [...text].map((c, i) => (c === ' ' || i / text.length < k ? c : '01{}<>+=/#$&'[(Math.random() * 12) | 0])).join('');
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
 }
 // a panel came to the front: what it shows has been read
 export function panelSeen(appId) {

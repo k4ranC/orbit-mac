@@ -40,7 +40,7 @@ import { initFreeze, toggleFreeze } from './freeze.js';
 import { HuddleApp } from './apps/huddle.js';
 import { CreateApp } from './apps/create.js';
 import { initHuddle } from './huddle.js';
-import { stepArea, sceneLook, sceneOver, initScene, rebuildScene, deskChanged, marks, togglePeek, peeking, panelSeen, originOf, sceneKey, goArea, colourOf, flyInto, decode } from './scene/nav.js';
+import { stepArea, sceneLook, sceneOver, initScene, rebuildScene, deskChanged, marks, togglePeek, peeking, panelSeen, originOf, sceneKey, goArea, colourOf } from './scene/nav.js';
 import { sceneApps } from './scene/areas.js';
 import { screens, refreshScreens, onScreens, layoutKey, openKey, barKey, tilesKey, neighbour, screenTitle } from './screens.js';
 
@@ -260,18 +260,17 @@ function animateIn(w) {
   const o = originFor(w.appId);
   const r = el.getBoundingClientRect();
   const dx = o.x - (r.left + r.width / 2), dy = o.y - (r.top + r.height / 2);
-  flyInto(o, r, el.style.getPropertyValue('--accent'));
-  el.querySelectorAll('.win-title b, .win-tabs button').forEach(decode);
   el.classList.remove('opening'); void el.offsetWidth; el.classList.add('opening');
   setTimeout(() => el.classList.remove('opening'), ms(1200));
   // 1) the empty glass frame flies out of its place in the scene, 2) the content rises in (the .stagger children)
   w.body.style.opacity = '0';
-  // transform and opacity only (no blur filter), so the whole flight runs on the compositor
+  // transform and opacity only (no blur filter), so the whole flight runs on the compositor; the scene holds still for it
+  moveStart();
   el.animate([
     { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0 },
     { opacity: 1, offset: 0.35 },
     { transform: 'none', opacity: 1 },
-  ], { duration: ms(720), easing: SPRING });
+  ], { duration: ms(720), easing: SPRING }).finished.then(moveEnd, moveEnd);
   w.body.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: ms(420), delay: ms(220), easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' })
     .finished.then(() => (w.body.style.opacity = ''));
   setTimeout(() => (w.body.style.opacity = ''), ms(230));
@@ -281,11 +280,14 @@ function animateTo(w, scale = 0.12) {
   const o = originFor(w.appId);
   const r = w.el.getBoundingClientRect();
   const dx = o.x - (r.left + r.width / 2), dy = o.y - (r.top + r.height / 2);
-  return w.el.animate([
+  moveStart();
+  const gone = w.el.animate([
     { transform: 'none', opacity: 1 },
     { opacity: 1, offset: 0.4 },
     { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
   ], { duration: ms(420), easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished;
+  gone.then(moveEnd, moveEnd);
+  return gone;
 }
 
 function pulse(w) {

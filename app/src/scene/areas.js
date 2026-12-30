@@ -66,6 +66,15 @@ export function areasFor(apps, pins = [], depts = []) {
 }
 // everything in an area, what is inside its groups too, always in the same order (the order they are drawn in)
 export const allItems = (area) => area.items.flatMap((it) => [it, ...(it.items ? allItems(it) : [])]);
+// which area something the AIs are doing belongs to: where its agent is, or the panel it was started from ("Lens · Wardrobe").
+// w: one of workList's. What belongs to nothing in the scene is a task, so Work's, or a chat, so Talk's
+export function areaOfWork(areas, w) {
+  if (w.self) return 'system'; // a change to Orbit itself
+  if (w.kind === 'claude') return 'talk';
+  const low = (s) => String(s || '').toLowerCase(), name = low(w.name), all = areas.flatMap((a) => allItems(a).map((x) => [a.id, x]));
+  const hit = all.find(([, x]) => x.agent && low(x.agent.name) === name) || all.find(([, x]) => x.panel && low(x.name) === name.split(' · ')[0]) || (w.path && w.path !== '~' && all.find(([, x]) => x.agent?.path === w.path));
+  return hit ? hit[0] : w.kind === 'chat' ? 'talk' : 'work';
+}
 export function toggleFavourite(list, key) {
   if (list.includes(key)) return list.filter((x) => x !== key);
   return [...list, key].slice(-MAX_FAVOURITES);

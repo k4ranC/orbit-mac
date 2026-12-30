@@ -17,7 +17,7 @@ import { showMenu } from '../menu.js';
 import { sound } from '../sounds.js';
 import { REST, HEAD_LINES, headShape, headEyes, drawSmallHead } from './head.js';
 import { workList, STATE_WORD } from './work.js';
-import { AREAS, areasFor, allItems, ringPlaces, ovalOf, moonPlaces, toggleFavourite, MAX_FAVOURITES } from './areas.js';
+import { AREAS, areasFor, allItems, areaOfWork, ringPlaces, ovalOf, moonPlaces, toggleFavourite, MAX_FAVOURITES } from './areas.js';
 import { G, GROUPS, ITEMS, SCENES, makeScene } from './build.js';
 import { knock, atRest } from './knock.js';
 import { createGlyphs } from './glyphs.js';
@@ -37,7 +37,8 @@ let layer, canvas, gl, veil, crumbs, headBtn, og;
 let areas = [], items = [], favs = [], places = [], scene = null;
 let open = 0, peek = false;              // panels showing; panels hidden for a moment to see the scene
 let at = { area: -1, group: null };      // where you are: an area, and a department inside Work
-let work = { items: [], more: 0, needs: 0, tasks: 0, chats: 0 };
+let work = { items: [], on: [], more: 0, needs: 0, tasks: 0, chats: 0 };
+let hot = new Set();                     // the areas something is being worked on in
 const nodes = new Map();                 // every button: key -> { el, kind, … , x, y, r (on screen), a }
 const replies = [], seen = new Set();
 let voice = { on: false, phase: 'off' };
@@ -229,10 +230,12 @@ function readWork() {
     n.el.querySelector('span').textContent = item.name;
     n.el.querySelector('em').textContent = STATE_WORD[item.state];
     n.el.querySelector('small').textContent = String(item.detail || '').replace(/\s+/g, ' ').slice(0, 90);
-    n.el.style.setProperty('--c', COLOUR[item.state]);
+    n.colour = ['working', 'queued'].includes(item.state) ? areas.find((a) => a.id === areaOfWork(areas, item))?.color || COLOUR.working : COLOUR[item.state]; // its area's, until there is something to tell you
+    n.el.style.setProperty('--c', n.colour);
     n.el.setAttribute('aria-label', `${item.name}: ${STATE_WORD[item.state]}`);
     n.el.onclick = () => openWork(item);
   }));
+  hot = new Set(work.on.map((x) => areaOfWork(areas, x)));
   headBtn.querySelector('span').textContent = headline();
   marks(); wake();
 }
@@ -366,7 +369,6 @@ function draw(dt) {
   headBtn.style.translate = `${hs.x.toFixed(1)}px ${hs.y.toFixed(1)}px`; headBtn.style.setProperty('--r', (HEAD * hs.k).toFixed(0) + 'px');
 
   const solar = scene.places === places && settings.get('scene') === 'solar', tree = settings.get('scene') === 'tree';
-  const heat = { work: work.tasks ? 1 : 0, talk: work.chats || voice.on ? 1 : 0 };
   const show = (n, p, r) => { // a button over its drawing
     const want = visible(n) && !n.gone && grown > 0.72 ? 1 : 0;
     n.a += (want - n.a) * (calm ? 1 : ease(dt, want ? 6 : 12));
@@ -382,10 +384,10 @@ function draw(dt) {
     const chosen = inside && at.area === i, q = [p.at[0] + sway[0], p.at[1] + sway[1], p.at[2]];
     if (!solar && !tree) q[2] += (n?.hover || 0) * 0.25;
     p.lit = (p.lit ?? 1) + ((inside ? (chosen ? 1 : 0.13) : 1) - (p.lit ?? 1)) * go;
-    p.heat = (p.heat || 0) + ((heat[a.id] || 0) - (p.heat || 0)) * ease(dt, 2);
+    p.heat = (p.heat || 0) + ((hot.has(a.id) || (a.id === 'talk' && voice.on) ? 1 : 0) - (p.heat || 0)) * ease(dt, 2);
     p.out = (p.out || 0) + ((chosen && (solar || !at.group) ? 1 : 0) - (p.out || 0)) * (calm ? 1 : ease(dt, chosen ? 2.6 : 7));
     const size = (chosen ? 0.86 : 1) * (1 + 0.07 * (n?.hover || 0)); p.big = (p.big ?? 1) + (size - (p.big ?? 1)) * (calm ? 1 : ease(dt, 7));
-    put(G.AREA + i, ...q, p.big, solar ? t * (0.1 + 0.02 * i) : 0.05 * Math.sin(t * 0.4 + s) + (tree ? 0.08 * Math.sin(t * 0.3 + s) : 0), solar ? 0.3 : 0, p.lit * (1 + 0.35 * (n?.hover || 0)), p.heat);
+    put(G.AREA + i, ...q, p.big, solar ? t * (0.1 + 0.02 * i) : 0.05 * Math.sin(t * 0.4 + s) + (tree ? 0.08 * Math.sin(t * 0.3 + s) : 0), solar ? 0.3 : 0, p.lit * (1 + 0.35 * (n?.hover || 0) + 0.6 * p.heat), p.heat);
     put(G.LINK + i, ...q, p.size, 0, 0, 0.9 * p.lit, 0, null, 0, p.out);
     if (n) { const e = project(...q); show(n, e, (settings.get('scene') === 'brain' ? 0.62 : p.size * (tree ? 1.05 : 1)) * e.k); }
     return q;
@@ -438,7 +440,7 @@ function draw(dt) {
     const count = work.items.length, want = (n.slot - (count - 1) / 2) * (settings.get('scene') === 'brain' ? 0.62 : 0.72);
     n.angle = n.angle == null || calm ? want : n.angle + (want - n.angle) * ease(dt, 3);
     used.add(n.i);
-    near(G.WORK + n.i, n, n.angle + (calm ? 0 : 0.03 * Math.sin(t * 0.3 + n.i)), 1, rgb(COLOUR[n.work.state]), 1, n.work.state === 'working' ? 1 : n.work.state === 'needs' ? 2 : 0);
+    near(G.WORK + n.i, n, n.angle + (calm ? 0 : 0.03 * Math.sin(t * 0.3 + n.i)), 1, rgb(n.colour), 1, n.work.state === 'working' ? 1 : n.work.state === 'needs' ? 2 : 0);
   }
   for (let i = 0; i < 5; i++) if (!used.has(i)) put(G.WORK + i, 0, 0, 0, 0);
 
